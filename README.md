@@ -13,7 +13,7 @@ This SDK is compatible with Java 11 and higher.
 <dependency>
     <groupId>io.split.openfeature</groupId>
     <artifactId>split-openfeature-provider</artifactId>
-    <version>1.2.1</version>
+    <version>1.3.0</version>
 </dependency>
 ```
 ### Configure it
@@ -66,6 +66,23 @@ EvaluationContext context = new MutableContext("TARGETING_KEY");
 OpenFeatureAPI.getInstance().setEvaluationContext(context)
 ````
 If the context was set at the client or api level, it is not required to provide it during flag evaluation.
+
+## Bucketing key
+Split can bucket on a key other than the targeting key (Split "bucketing key").
+Set the reserved `bucketingKey` attribute (a non-blank string) on the EvaluationContext; the provider then evaluates with
+`new Key(targetingKey, bucketingKey)`. The targeting key is still required and is still used for targeting rules,
+segments and individual targets; `track` keeps using the targeting key only.
+
+```java
+MutableContext context = new MutableContext("user-123");
+context.add("bucketingKey", "account-42");
+client.getStringValue("my-flag", "default", context);
+```
+
+- `bucketingKey` is never forwarded to Split as a targeting attribute.
+- A blank or non-string `bucketingKey` is ignored with a warning (the targeting key is used alone).
+- Leading/trailing whitespace is trimmed; the length is not checked by the provider: a value longer than 250 characters is rejected by the Split SDK and the evaluation
+  returns the default value (`control`, error code `FLAG_NOT_FOUND`).
 
 ## Evaluate with details
 

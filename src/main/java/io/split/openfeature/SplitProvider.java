@@ -15,6 +15,7 @@ import dev.openfeature.sdk.exceptions.OpenFeatureError;
 import dev.openfeature.sdk.exceptions.ParseError;
 import dev.openfeature.sdk.exceptions.TargetingKeyMissingError;
 import io.split.client.SplitClient;
+import io.split.client.api.Key;
 import io.split.client.api.SplitResult;
 import io.split.openfeature.utils.Serialization;
 import org.slf4j.Logger;
@@ -33,6 +34,7 @@ public class SplitProvider implements FeatureProvider {
   private static final Logger _log = LoggerFactory.getLogger(SplitProvider.class);
 
   private static final String NAME = "Split";
+  private static final String BUCKETING_KEY = "bucketingKey";
 
   private final SplitClient client;
 
@@ -182,8 +184,35 @@ public class SplitProvider implements FeatureProvider {
       // targeting key is always required
       throw new TargetingKeyMissingError();
     }
-    Map<String, Object> attributes = transformContext(evaluationContext);
-    return client.getTreatmentWithConfig(id, key, attributes);
+    String bucketingKey = bucketingKey(evaluationContext);
+    Map<String, Object> attributes = new HashMap<>(transformContext(evaluationContext));
+    // bucketingKey is reserved: never forwarded to Split as a targeting attribute
+    attributes.remove(BUCKETING_KEY);
+    if (bucketingKey == null) {
+      return client.getTreatmentWithConfig(id, key, attributes);
+    }
+    return client.getTreatmentWithConfig(new Key(id, bucketingKey), key, attributes);
+  }
+
+  /**
+   * Reads the reserved bucketingKey attribute.
+   * @return the trimmed value, or null when it is absent, blank or not a string (logged as a warning)
+   */
+  private static String bucketingKey(EvaluationContext evaluationContext) {
+    Value value = evaluationContext.getValue(BUCKETING_KEY);
+    if (value == null || value.isNull()) {
+      return null;
+    }
+    if (!value.isString()) {
+      _log.warn("Ignoring bucketingKey: value is not a string. Evaluating with the targeting key only.");
+      return null;
+    }
+    String trimmed = value.asString().trim();
+    if (trimmed.isEmpty()) {
+      _log.warn("Ignoring bucketingKey: value is blank. Evaluating with the targeting key only.");
+      return null;
+    }
+    return trimmed;
   }
 
   private boolean noTreatment(String treatment) {
