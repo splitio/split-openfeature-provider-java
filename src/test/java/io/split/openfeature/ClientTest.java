@@ -82,6 +82,19 @@ public class ClientTest {
     FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("non-existent-feature", false);
     assertFalse(details.getValue());
     assertEquals(ErrorCode.TARGETING_KEY_MISSING, details.getErrorCode());
+
+    // a bucketingKey does not replace the targeting key
+    client.setEvaluationContext(new MutableContext().add("bucketingKey", "b1"));
+    details = client.getBooleanDetails("non-existent-feature", false);
+    assertFalse(details.getValue());
+    assertEquals(ErrorCode.TARGETING_KEY_MISSING, details.getErrorCode());
+  }
+
+  @Test
+  public void bucketingKeyKeepsMatchingOnTargetingKeyTest() {
+    // individual targets match on the targeting (matching) key, not on the bucketing key
+    client.setEvaluationContext(new MutableContext("key").add("bucketingKey", "b1"));
+    assertEquals("on", client.getStringValue("my_feature", "default"));
   }
 
   @Test
