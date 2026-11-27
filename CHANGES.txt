@@ -3,6 +3,10 @@
  - BEHAVIOR CHANGE: `bucketingKey` is now a reserved context attribute and is no longer forwarded to Split as a targeting attribute. Targeting rules on an attribute literally named `bucketingKey` stop matching.
  - BEHAVIOR CHANGE: a `bucketingKey` longer than 250 characters is passed to the Split SDK, which rejects it; the evaluation returns the default value (`control`, FLAG_NOT_FOUND).
 
+1.2.2 (November 6, 2025)
+ - Updated dependencies to fix vulnerabilities.
+ - Added Split client initialization with blockUntilReady() and error handling for safer startup.
+
 1.2.1 (October 6, 2025)
  - Updated dependencies to fix vulnerabilities.
  - Added support for the shutdown feature. 
